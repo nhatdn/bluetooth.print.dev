@@ -9,6 +9,8 @@
     <button id="connect">Connect Bluetooth</button>
     <button id="print">Print by Bluetooth</button>
 
+    <p id="info"></p>
+
     <script>
       async function printAndCut(characteristic) {
         const encoder = new TextEncoder();
@@ -52,6 +54,7 @@
           console.log("Connected!");
         } catch (err) {
           console.error(err);
+          document.getElementById("info").innerHTML = err.message || err;
         }
       };
 
@@ -69,6 +72,7 @@
           await printAndCut(characteristic);
         } catch (err) {
           console.error(err);
+          document.getElementById("info").innerHTML = err.message || err;
         }
       };
     </script>
