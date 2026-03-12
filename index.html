@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Print with bluetooth</title>
+  </head>
+  <body>
+    <button id="connect">Connect Bluetooth</button>
+    <button id="print">Print by Bluetooth</button>
+
+    <script>
+      async function printAndCut(characteristic) {
+        const encoder = new TextEncoder();
+
+        const text = encoder.encode("AIAIVN\n\n\n");
+
+        const cutCommand = new Uint8Array([
+          0x1d,
+          0x56,
+          0x00, // GS V 0 = full cut
+        ]);
+
+        // gửi text
+        await characteristic.writeValueWithoutResponse(text);
+
+        // gửi lệnh cắt giấy
+        await characteristic.writeValueWithoutResponse(cutCommand);
+      }
+      let characteristic = null;
+      document.getElementById("connect").onclick = async () => {
+        try {
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [
+              { services: ["battery_service"] },
+              { namePrefix: "Printer" },
+              { namePrefix: "POS" },
+              { namePrefix: "XP" },
+            ],
+            optionalServices: ["000018f0-0000-1000-8000-00805f9b34fb"],
+          });
+
+          const server = await device.gatt.connect();
+
+          const service = await server.getPrimaryService(
+            "000018f0-0000-1000-8000-00805f9b34fb",
+          );
+
+          characteristic = await service.getCharacteristic(
+            "00002af1-0000-1000-8000-00805f9b34fb",
+          );
+          console.log("Connected!");
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      document.getElementById("print").onclick = async () => {
+        try {
+          // ESC/POS command
+          const encoder = new TextEncoder();
+
+          const text = encoder.encode(
+            "AIAIVN\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+          );
+
+          await characteristic.writeValue(text);
+          console.log("Printed!");
+          await printAndCut(characteristic);
+        } catch (err) {
+          console.error(err);
+        }
+      };
+    </script>
+  </body>
+</html>
